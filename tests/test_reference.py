@@ -15,6 +15,7 @@ Run:  python -m tests.test_reference        (from repo root)
 from __future__ import annotations
 import os, sys
 import numpy as np
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from reference import lattice_e8 as e8
@@ -57,9 +58,10 @@ def test_closest_point_bit_exact():
     print(f"OK  closest_point bit-exact vs upstream (mismatch frac={frac:.2e}, ties only)")
 
 
-def test_roundtrip_distortion():
+@pytest.mark.parametrize("q", [14, 16])
+def test_roundtrip_distortion(q):
     # in-range Gaussian blocks, single beta, no dither -> deterministic, low distortion
-    q, beta = 14, 1.0
+    beta = 1.0
     x = RNG.normal(0, 1, size=(5000, 8))
     code, overload = voronoi.encode(x, q, beta)
     xhat = voronoi.decode(code, q, beta)
@@ -73,9 +75,9 @@ def test_roundtrip_distortion():
           f"overload frac={overload.mean():.3f}")
 
 
-def test_int_domain_dot_equals_float_dot():
+@pytest.mark.parametrize("q", [14, 16])
+def test_int_domain_dot_equals_float_dot(q):
     # The kernel-relevant invariant: Algorithm 4 (integer path) == float dot of dequant.
-    q = 14
     betas = np.array([0.5, 1.0, 2.0, 4.0])
     nb = 64  # number of 8-blocks (vector length 512)
     x1 = RNG.normal(0, 1, size=(nb, 8))
@@ -98,6 +100,7 @@ if __name__ == "__main__":
     print(f"upstream available: {_have_upstream} ({_UPSTREAM})")
     test_generator_matches_upstream()
     test_closest_point_bit_exact()
-    test_roundtrip_distortion()
-    test_int_domain_dot_equals_float_dot()
+    for _q in [14, 16]:
+        test_roundtrip_distortion(_q)
+        test_int_domain_dot_equals_float_dot(_q)
     print("\nall reference tests passed.")
